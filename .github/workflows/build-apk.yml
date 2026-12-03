@@ -13,18 +13,421 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Auto-extract ZIP and fix Kotlin syntax
+      - name: Generate Complete IndiaShoppe App Project
         run: |
-          if [ ! -f "settings.gradle" ]; then
-            ZIP_FILE=$(find . -maxdepth 1 -type f -name '*.zip' | head -n 1)
-            if [ -n "$ZIP_FILE" ]; then
-              echo "Extracting $ZIP_FILE..."
-              unzip -o "$ZIP_FILE" -x ".github/*"
-            fi
-          fi
-          if [ -f "app/src/main/java/com/indiashoppe/webview/MainActivity.kt" ]; then
-            sed -i 's/catch (_:/catch (e:/g' app/src/main/java/com/indiashoppe/webview/MainActivity.kt
-          fi
+          mkdir -p app/src/main/java/com/indiashoppe/webview
+          mkdir -p app/src/main/res/layout
+          mkdir -p app/src/main/res/values
+          mkdir -p app/src/main/res/drawable
+          mkdir -p app/src/main/res/mipmap-anydpi-v26
+
+          cat << 'EOF' > settings.gradle
+          pluginManagement {
+              repositories {
+                  google()
+                  mavenCentral()
+                  gradlePluginPortal()
+              }
+          }
+          dependencyResolutionManagement {
+              repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
+              repositories {
+                  google()
+                  mavenCentral()
+              }
+          }
+          rootProject.name = "IndiaShoppeApp"
+          include ':app'
+          EOF
+
+          cat << 'EOF' > build.gradle
+          plugins {
+              id 'com.android.application' version '8.5.2' apply false
+              id 'org.jetbrains.kotlin.android' version '1.9.24' apply false
+          }
+          EOF
+
+          cat << 'EOF' > gradle.properties
+          org.gradle.jvmargs=-Xmx2048m -Dfile.encoding=UTF-8
+          android.useAndroidX=true
+          kotlin.code.style=official
+          android.nonTransitiveRClass=true
+          EOF
+
+          cat << 'EOF' > app/build.gradle
+          plugins {
+              id 'com.android.application'
+              id 'org.jetbrains.kotlin.android'
+          }
+
+          android {
+              namespace 'com.indiashoppe.webview'
+              compileSdk 34
+
+              defaultConfig {
+                  applicationId "com.indiashoppe.webview"
+                  minSdk 26
+                  targetSdk 34
+                  versionCode 1
+                  versionName "1.0"
+              }
+
+              buildTypes {
+                  release {
+                      minifyEnabled false
+                  }
+              }
+
+              compileOptions {
+                  sourceCompatibility JavaVersion.VERSION_17
+                  targetCompatibility JavaVersion.VERSION_17
+              }
+
+              kotlinOptions {
+                  jvmTarget = '17'
+              }
+          }
+
+          dependencies {
+              implementation 'androidx.core:core-ktx:1.13.1'
+              implementation 'androidx.appcompat:appcompat:1.7.0'
+              implementation 'com.google.android.material:material:1.12.0'
+              implementation 'androidx.browser:browser:1.8.0'
+          }
+          EOF
+
+          cat << 'EOF' > app/src/main/AndroidManifest.xml
+          <?xml version="1.0" encoding="utf-8"?>
+          <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+              <uses-permission android:name="android.permission.INTERNET" />
+              <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+
+              <queries>
+                  <intent>
+                      <action android:name="android.support.customtabs.action.CustomTabsService" />
+                  </intent>
+                  <package android:name="com.android.chrome" />
+                  <package android:name="com.chrome.beta" />
+                  <package android:name="com.chrome.dev" />
+              </queries>
+
+              <application
+                  android:allowBackup="true"
+                  android:icon="@mipmap/ic_launcher"
+                  android:label="@string/app_name"
+                  android:roundIcon="@mipmap/ic_launcher_round"
+                  android:supportsRtl="true"
+                  android:theme="@style/Theme.IndiaShoppeApp">
+
+                  <activity
+                      android:name=".MainActivity"
+                      android:exported="true"
+                      android:launchMode="singleTop">
+                      <intent-filter>
+                          <action android:name="android.intent.action.MAIN" />
+                          <category android:name="android.intent.category.LAUNCHER" />
+                      </intent-filter>
+                  </activity>
+
+              </application>
+
+          </manifest>
+          EOF
+
+          cat << 'EOF' > app/src/main/res/values/colors.xml
+          <resources>
+              <color name="primary">#0D47A1</color>
+              <color name="primary_dark">#002171</color>
+              <color name="accent">#FF6F00</color>
+              <color name="white">#FFFFFF</color>
+              <color name="white_80">#CCFFFFFF</color>
+              <color name="card_bg">#1F3B82</color>
+          </resources>
+          EOF
+
+          cat << 'EOF' > app/src/main/res/values/strings.xml
+          <resources>
+              <string name="app_name">IndiaShoppe</string>
+              <string name="app_subtitle">www.indiashoppe.com</string>
+              <string name="open_website">IndiaShoppe ખોલો</string>
+              <string name="exit_app">એપ બંધ કરો</string>
+              <string name="no_internet_title">ઇન્ટરનેટ કનેક્શન નથી</string>
+              <string name="no_internet_msg">કૃપા કરીને મોબાઇલ ડેટા અથવા Wi-Fi ચાલુ કરીને ફરી પ્રયાસ કરો.</string>
+              <string name="retry_btn">ફરી પ્રયાસ કરો</string>
+              <string name="browser_not_found">વેબસાઇટ ખોલવા માટે Chrome બ્રાઉઝર ઉપલબ્ધ નથી.</string>
+              <string name="secure_note">Google Chrome સુરક્ષિત એન્જિન (Zero SSL Error)</string>
+          </resources>
+          EOF
+
+          cat << 'EOF' > app/src/main/res/values/themes.xml
+          <resources>
+              <style name="Theme.IndiaShoppeApp" parent="Theme.MaterialComponents.DayNight.NoActionBar">
+                  <item name="colorPrimary">@color/primary</item>
+                  <item name="colorPrimaryVariant">@color/primary_dark</item>
+                  <item name="colorOnPrimary">@color/white</item>
+                  <item name="colorSecondary">@color/accent</item>
+                  <item name="android:statusBarColor">@color/primary_dark</item>
+                  <item name="android:navigationBarColor">@color/primary_dark</item>
+              </style>
+          </resources>
+          EOF
+
+          cat << 'EOF' > app/src/main/res/drawable/ic_launcher_bg.xml
+          <?xml version="1.0" encoding="utf-8"?>
+          <shape xmlns:android="http://schemas.android.com/apk/res/android"
+              android:shape="rectangle">
+              <solid android:color="#0D47A1" />
+          </shape>
+          EOF
+
+          cat << 'EOF' > app/src/main/res/drawable/ic_launcher_fg.xml
+          <?xml version="1.0" encoding="utf-8"?>
+          <vector xmlns:android="http://schemas.android.com/apk/res/android"
+              android:width="108dp"
+              android:height="108dp"
+              android:viewportWidth="108"
+              android:viewportHeight="108">
+              <path
+                  android:fillColor="#00000000"
+                  android:pathData="M42,43 L42,36 C42,29.5 47.4,24 54,24 C60.6,24 66,29.5 66,36 L66,43"
+                  android:strokeWidth="5"
+                  android:strokeColor="#FF8F00"
+                  android:strokeLineCap="round" />
+              <path
+                  android:fillColor="#FFFFFF"
+                  android:pathData="M34,42 L74,42 C77.3,42 80,44.7 80,48 L80,74 C80,77.3 77.3,80 74,80 L34,80 C30.7,80 28,77.3 28,74 L28,48 C28,44.7 30.7,42 34,42 Z" />
+              <path
+                  android:fillColor="#FF6F00"
+                  android:pathData="M39,55 L69,55 C70.7,55 72,56.3 72,58 C72,59.7 70.7,61 69,61 L39,61 C37.3,61 36,59.7 36,58 C36,56.3 37.3,55 39,55 Z" />
+              <path
+                  android:fillColor="#0D47A1"
+                  android:pathData="M44,66 L64,66 C65.4,66 66.5,67.1 66.5,68.5 C66.5,69.9 65.4,71 64,71 L44,71 C42.6,71 41.5,69.9 41.5,68.5 C41.5,67.1 42.6,66 44,66 Z" />
+          </vector>
+          EOF
+
+          cat << 'EOF' > app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml
+          <?xml version="1.0" encoding="utf-8"?>
+          <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+              <background android:drawable="@drawable/ic_launcher_bg" />
+              <foreground android:drawable="@drawable/ic_launcher_fg" />
+          </adaptive-icon>
+          EOF
+
+          cp app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml app/src/main/res/mipmap-anydpi-v26/ic_launcher_round.xml
+
+          cat << 'EOF' > app/src/main/res/layout/activity_main.xml
+          <?xml version="1.0" encoding="utf-8"?>
+          <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+              xmlns:app="http://schemas.android.com/apk/res-auto"
+              android:layout_width="match_parent"
+              android:layout_height="match_parent"
+              android:background="@color/primary"
+              android:gravity="center"
+              android:orientation="vertical"
+              android:padding="28dp">
+
+              <ImageView
+                  android:layout_width="104dp"
+                  android:layout_height="104dp"
+                  android:contentDescription="@string/app_name"
+                  android:src="@drawable/ic_launcher_fg" />
+
+              <TextView
+                  android:layout_width="wrap_content"
+                  android:layout_height="wrap_content"
+                  android:layout_marginTop="16dp"
+                  android:text="@string/app_name"
+                  android:textColor="@color/white"
+                  android:textSize="28sp"
+                  android:textStyle="bold" />
+
+              <TextView
+                  android:layout_width="wrap_content"
+                  android:layout_height="wrap_content"
+                  android:layout_marginTop="6dp"
+                  android:text="@string/app_subtitle"
+                  android:textColor="@color/white_80"
+                  android:textSize="14sp" />
+
+              <LinearLayout
+                  android:id="@+id/offlineCard"
+                  android:layout_width="match_parent"
+                  android:layout_height="wrap_content"
+                  android:layout_marginTop="24dp"
+                  android:background="@color/card_bg"
+                  android:gravity="center"
+                  android:orientation="vertical"
+                  android:padding="20dp"
+                  android:visibility="gone">
+
+                  <TextView
+                      android:layout_width="wrap_content"
+                      android:layout_height="wrap_content"
+                      android:text="@string/no_internet_title"
+                      android:textColor="@color/white"
+                      android:textSize="18sp"
+                      android:textStyle="bold" />
+
+                  <TextView
+                      android:layout_width="wrap_content"
+                      android:layout_height="wrap_content"
+                      android:layout_marginTop="8dp"
+                      android:gravity="center"
+                      android:text="@string/no_internet_msg"
+                      android:textColor="@color/white_80"
+                      android:textSize="14sp" />
+
+              </LinearLayout>
+
+              <com.google.android.material.button.MaterialButton
+                  android:id="@+id/btnOpen"
+                  android:layout_width="match_parent"
+                  android:layout_height="56dp"
+                  android:layout_marginTop="32dp"
+                  android:backgroundTint="@color/accent"
+                  android:text="@string/open_website"
+                  android:textAllCaps="false"
+                  android:textColor="@color/white"
+                  android:textSize="16sp"
+                  android:textStyle="bold"
+                  app:cornerRadius="28dp" />
+
+              <com.google.android.material.button.MaterialButton
+                  android:id="@+id/btnExit"
+                  style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+                  android:layout_width="match_parent"
+                  android:layout_height="50dp"
+                  android:layout_marginTop="12dp"
+                  android:text="@string/exit_app"
+                  android:textAllCaps="false"
+                  android:textColor="@color/white"
+                  android:textSize="15sp"
+                  app:cornerRadius="25dp"
+                  app:strokeColor="@color/white_80"
+                  app:strokeWidth="1dp" />
+
+              <TextView
+                  android:layout_width="wrap_content"
+                  android:layout_height="wrap_content"
+                  android:layout_marginTop="28dp"
+                  android:gravity="center"
+                  android:text="@string/secure_note"
+                  android:textColor="@color/white_80"
+                  android:textSize="12sp" />
+
+          </LinearLayout>
+          EOF
+
+          cat << 'EOF' > app/src/main/java/com/indiashoppe/webview/MainActivity.kt
+          package com.indiashoppe.webview
+
+          import android.content.ActivityNotFoundException
+          import android.content.Context
+          import android.content.Intent
+          import android.net.ConnectivityManager
+          import android.net.NetworkCapabilities
+          import android.net.Uri
+          import android.os.Bundle
+          import android.view.View
+          import android.widget.LinearLayout
+          import android.widget.Toast
+          import androidx.appcompat.app.AppCompatActivity
+          import androidx.browser.customtabs.CustomTabColorSchemeParams
+          import androidx.browser.customtabs.CustomTabsClient
+          import androidx.browser.customtabs.CustomTabsIntent
+          import androidx.core.content.ContextCompat
+          import com.google.android.material.button.MaterialButton
+
+          class MainActivity : AppCompatActivity() {
+
+              companion object {
+                  private const val TARGET_URL = "https://www.indiashoppe.com/"
+              }
+
+              private lateinit var offlineCard: LinearLayout
+              private lateinit var btnOpen: MaterialButton
+              private lateinit var btnExit: MaterialButton
+
+              override fun onCreate(savedInstanceState: Bundle?) {
+                  super.onCreate(savedInstanceState)
+                  setContentView(R.layout.activity_main)
+
+                  offlineCard = findViewById(R.id.offlineCard)
+                  btnOpen = findViewById(R.id.btnOpen)
+                  btnExit = findViewById(R.id.btnExit)
+
+                  btnOpen.setOnClickListener {
+                      openIndiaShoppe()
+                  }
+
+                  btnExit.setOnClickListener {
+                      finishAffinity()
+                  }
+
+                  if (savedInstanceState == null) {
+                      openIndiaShoppe()
+                  }
+              }
+
+              private fun openIndiaShoppe() {
+                  if (!isInternetAvailable()) {
+                      offlineCard.visibility = View.VISIBLE
+                      btnOpen.text = getString(R.string.retry_btn)
+                      return
+                  }
+
+                  offlineCard.visibility = View.GONE
+                  btnOpen.text = getString(R.string.open_website)
+
+                  val uri = Uri.parse(TARGET_URL)
+                  val colorParams = CustomTabColorSchemeParams.Builder()
+                      .setToolbarColor(ContextCompat.getColor(this, R.color.primary))
+                      .setNavigationBarColor(ContextCompat.getColor(this, R.color.primary_dark))
+                      .build()
+
+                  val customTabsIntent = CustomTabsIntent.Builder()
+                      .setDefaultColorSchemeParams(colorParams)
+                      .setShowTitle(true)
+                      .setUrlBarHidingEnabled(true)
+                      .setShareState(CustomTabsIntent.SHARE_STATE_ON)
+                      .build()
+
+                  val preferredBrowsers = listOf(
+                      "com.android.chrome",
+                      "com.chrome.beta",
+                      "com.chrome.dev"
+                  )
+                  val packageName = CustomTabsClient.getPackageName(this, preferredBrowsers, true)
+                      ?: CustomTabsClient.getPackageName(this, null)
+
+                  if (packageName != null) {
+                      customTabsIntent.intent.setPackage(packageName)
+                  }
+
+                  try {
+                      customTabsIntent.launchUrl(this, uri)
+                  } catch (e: ActivityNotFoundException) {
+                      try {
+                          startActivity(Intent(Intent.ACTION_VIEW, uri))
+                      } catch (ex: Exception) {
+                          Toast.makeText(
+                              this,
+                              getString(R.string.browser_not_found),
+                              Toast.LENGTH_LONG
+                          ).show()
+                      }
+                  }
+              }
+
+              private fun isInternetAvailable(): Boolean {
+                  val cm = getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
+                  val network = cm.activeNetwork ?: return false
+                  val capabilities = cm.getNetworkCapabilities(network) ?: return false
+                  return capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
+              }
+          }
+          EOF
 
       - name: Set up JDK 17
         uses: actions/setup-java@v4
