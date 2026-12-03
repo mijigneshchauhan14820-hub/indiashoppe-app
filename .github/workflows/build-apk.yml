@@ -13,7 +13,7 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Auto-extract ZIP if uploaded directly
+      - name: Auto-extract ZIP and fix Kotlin syntax
         run: |
           if [ ! -f "settings.gradle" ]; then
             ZIP_FILE=$(find . -maxdepth 1 -type f -name '*.zip' | head -n 1)
@@ -21,6 +21,9 @@ jobs:
               echo "Extracting $ZIP_FILE..."
               unzip -o "$ZIP_FILE" -x ".github/*"
             fi
+          fi
+          if [ -f "app/src/main/java/com/indiashoppe/webview/MainActivity.kt" ]; then
+            sed -i 's/catch (_:/catch (e:/g' app/src/main/java/com/indiashoppe/webview/MainActivity.kt
           fi
 
       - name: Set up JDK 17
